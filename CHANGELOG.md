@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `npm run search -- --family <name>` now rejects an unknown family (for example
+  `action` instead of `actions`) with the list of valid ones, and matches the name
+  case-insensitively. It used to print "No matching elements.", which reads as
+  "this concept is not in the table" during the duplicate check the ontology
+  proposal template asks for. `--family` or `--symbol` with no value now fails
+  instead of silently listing the whole table.
+
 ## [0.7.0] - 2026-11-27
 
 ### Added

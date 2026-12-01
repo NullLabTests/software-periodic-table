@@ -10,13 +10,25 @@
  * before it is written.
  */
 
-import { loadOntology, type OntologyElement } from '../src/ontology.js';
+import { FAMILY_IDS, isFamilyId, loadOntology, type OntologyElement } from '../src/ontology.js';
 
 interface Options {
   terms: string[];
   family?: string;
   symbol?: string;
   list: boolean;
+}
+
+function fail(message: string): never {
+  process.stderr.write(`${message}\n`);
+  process.exit(1);
+}
+
+/** The value after a flag, or an error: a flag left without one must not widen the search. */
+function flagValue(argv: string[], i: number, flag: string): string {
+  const value = argv[i + 1];
+  if (value === undefined || value.startsWith('-')) fail(`Missing value for ${flag}`);
+  return value;
 }
 
 function parseArgs(argv: string[]): Options {
@@ -28,12 +40,12 @@ function parseArgs(argv: string[]): Options {
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === '--family' || arg === '-f') {
-      family = argv[i + 1];
+      family = flagValue(argv, i, arg);
       i += 1;
     } else if (arg?.startsWith('--family=')) {
       family = arg.slice('--family='.length);
     } else if (arg === '--symbol' || arg === '-s') {
-      symbol = argv[i + 1];
+      symbol = flagValue(argv, i, arg);
       i += 1;
     } else if (arg?.startsWith('--symbol=')) {
       symbol = arg.slice('--symbol='.length);
@@ -47,6 +59,16 @@ function parseArgs(argv: string[]): Options {
     }
   }
 
+  if (symbol === '') fail('Missing value for --symbol');
+  if (family !== undefined) {
+    // An unknown family used to report "No matching elements.", which reads as
+    // "this concept is not in the table" and invites a duplicate proposal.
+    family = family.toLowerCase();
+    if (!isFamilyId(family)) {
+      fail(`Unknown family "${family}". Expected one of: ${FAMILY_IDS.join(', ')}`);
+    }
+  }
+
   return { terms, family, symbol, list };
 }
 
@@ -56,7 +78,7 @@ function printUsage(): void {
       'Usage: npm run search -- [options] [terms...]',
       '',
       'Options:',
-      '  -f, --family <name>   restrict to one family',
+      `  -f, --family <name>   restrict to one family (${FAMILY_IDS.join(', ')})`,
       '  -s, --symbol <sym>    look up one exact symbol',
       '  -l, --list            list every element',
       '  -h, --help            show this message',
