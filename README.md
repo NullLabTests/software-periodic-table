@@ -199,6 +199,8 @@ enforced by tests rather than by convention:
   or the README test inventory drift from the shipped code.
 - `test/public-api.test.ts` — the loader, schema entry point, prompt builder, and
   an atom are reachable through the paths a package consumer uses.
+- `test/search.test.ts` — `npm run search` filters by family and symbol, and
+  rejects an unknown family or a flag with no value instead of answering "no match".
 
 Run with `npm test`. No test framework dependency; `node:test` and `tsx` only.
 
