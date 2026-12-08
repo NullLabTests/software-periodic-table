@@ -336,6 +336,12 @@ evaluation self-check — the same steps as the GitHub Actions workflow.
 
 If you use this project in research, please cite it using the metadata in `CITATION.cff` or the DOI once published.
 
+## Related NullLabTests work
+
+- [lading](https://github.com/NullLabTests/lading-ai) — manifest/audit receipts for agent skills, MCP configs, and takeouts (static, offline).
+- [grounded_agent_forge](https://github.com/NullLabTests/grounded_agent_forge) — execution-grounded evolution of full agent blueprints.
+- [jlens-workspace](https://github.com/NullLabTests/jlens-workspace) / [Neuralese](https://github.com/NullLabTests/Neuralese) — representation-level (J-lens) and latent-channel (RVQ) interpretability/monitorability for agent and swarm systems.
+
 ## License
 
 MIT. See `LICENSE`.
