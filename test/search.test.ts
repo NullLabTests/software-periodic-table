@@ -3,6 +3,8 @@ import { spawnSync } from 'node:child_process';
 import * as path from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { loadOntology } from '../src/ontology.js';
+import { formatSearchResults, matchesTerms, parseSearchArgs, searchElements, UsageError } from '../src/search.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SCRIPT = path.join(ROOT, 'scripts', 'search.ts');
@@ -13,6 +15,12 @@ function search(...args: string[]) {
     encoding: 'utf8',
   });
   return { status: result.status, stdout: result.stdout, stderr: result.stderr };
+}
+
+const ontology = loadOntology();
+
+function symbolsOf(argv: string[]): string[] {
+  return searchElements(ontology, parseSearchArgs(argv)).map((e) => e.symbol);
 }
 
 /**
@@ -55,5 +63,125 @@ describe('scripts/search.ts', () => {
     const { status, stdout } = search('--symbol', 'tk');
     assert.equal(status, 0);
     assert.match(stdout, /\bTk\s+Task\s+objects\b/);
+  });
+});
+
+describe('parseSearchArgs', () => {
+  it('collects bare terms, lowercased', () => {
+    assert.deepEqual(parseSearchArgs(['Invoice', 'Rule']).terms, ['invoice', 'rule']);
+  });
+
+  it('accepts both spellings of each flag', () => {
+    const short = parseSearchArgs(['-f', 'objects', '-s', 'Tk', '-l']);
+    const long = parseSearchArgs(['--family', 'objects', '--symbol', 'Tk', '--list']);
+    assert.deepEqual(short, long);
+    assert.equal(short.family, 'objects');
+    assert.equal(short.symbol, 'Tk');
+    assert.equal(short.list, true);
+  });
+
+  it('accepts --flag=value', () => {
+    const options = parseSearchArgs(['--family=rules', '--symbol=Ti']);
+    assert.equal(options.family, 'rules');
+    assert.equal(options.symbol, 'Ti');
+  });
+
+  it('rejects an unknown option instead of searching for it', () => {
+    // A typo used to become a search term and answer "No matching elements".
+    assert.throws(
+      () => parseSearchArgs(['--famly', 'objects']),
+      (error: unknown) => error instanceof UsageError && /Unknown option "--famly"/.test(error.message),
+    );
+  });
+
+  it('rejects a flag with no value instead of silently listing everything', () => {
+    assert.throws(() => parseSearchArgs(['--symbol']), UsageError);
+    assert.throws(() => parseSearchArgs(['--family']), UsageError);
+    assert.throws(() => parseSearchArgs(['--symbol=']), UsageError);
+    assert.throws(() => parseSearchArgs(['--family', '--list']), UsageError);
+  });
+
+  it('rejects an unknown family and names the valid ones', () => {
+    assert.throws(
+      () => parseSearchArgs(['--family', 'object']),
+      (error: unknown) =>
+        error instanceof UsageError &&
+        /Unknown family "object"/.test(error.message) &&
+        /objects, properties, actions, interfaces, intelligence, rules/.test(error.hint ?? ''),
+    );
+  });
+
+  it('flags --help without treating it as a term', () => {
+    const options = parseSearchArgs(['--help']);
+    assert.equal(options.help, true);
+    assert.deepEqual(options.terms, []);
+  });
+});
+
+describe('searchElements', () => {
+  it('matches names case-insensitively', () => {
+    assert.deepEqual(symbolsOf(['INVOICE']), ['In']);
+  });
+
+  it('requires every term to match, narrowing rather than widening', () => {
+    assert.deepEqual(symbolsOf(['invoice', 'not-a-real-word']), []);
+  });
+
+  it('matches terms that appear only in a description', () => {
+    assert.deepEqual(symbolsOf(['immutable', 'log']), ['Au']);
+  });
+
+  it('restricts results to one family', () => {
+    const elements = searchElements(ontology, parseSearchArgs(['--family', 'intelligence']));
+    assert.ok(elements.length > 0);
+    assert.ok(elements.every((e) => e.family === 'intelligence'));
+  });
+
+  it('resolves an exact symbol case-insensitively', () => {
+    assert.deepEqual(symbolsOf(['--symbol', 'tk']), ['Tk']);
+  });
+
+  it('prefers an exact symbol over terms and family', () => {
+    assert.deepEqual(symbolsOf(['--symbol', 'Tk', '--family', 'rules', 'invoice']), ['Tk']);
+  });
+
+  it('lists every element with --list', () => {
+    assert.equal(searchElements(ontology, parseSearchArgs(['--list'])).length, ontology.elements.length);
+  });
+
+  it('returns no rows for an unknown term', () => {
+    assert.deepEqual(symbolsOf(['zzzz-not-an-atom']), []);
+  });
+});
+
+describe('formatSearchResults', () => {
+  it('aligns rows and reports the count', () => {
+    const rows = searchElements(ontology, parseSearchArgs(['--family', 'intelligence']));
+    const text = formatSearchResults(rows, ontology.elements.length);
+    assert.match(text, new RegExp(`${rows.length} of ${ontology.elements.length} elements`));
+    assert.match(text, /Search/);
+  });
+
+  it('reports a single element without pluralizing the noun', () => {
+    const rows = searchElements(ontology, parseSearchArgs(['--symbol', 'Tk']));
+    assert.match(formatSearchResults(rows, ontology.elements.length), /1 of 115 element\n/);
+  });
+
+  it('says so when nothing matches', () => {
+    assert.equal(formatSearchResults([], ontology.elements.length), 'No matching elements.\n');
+  });
+});
+
+describe('matchesTerms', () => {
+  const task = { id: 1, symbol: 'Tk', name: 'Task', family: 'objects', description: 'Unit of work.' };
+
+  it('matches the name, symbol, family, and description', () => {
+    for (const term of ['task', 'tk', 'objects', 'work']) {
+      assert.equal(matchesTerms(task, [term]), true, term);
+    }
+  });
+
+  it('treats no terms as a match', () => {
+    assert.equal(matchesTerms(task, []), true);
   });
 });

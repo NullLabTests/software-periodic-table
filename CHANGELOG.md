@@ -5,16 +5,36 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.8.0] - 2026-12-13
+
+### Added
+
+- `src/search.ts`, a programmatic search core exported as
+  `software-periodic-table/search`: `parseSearchArgs`, `searchElements`,
+  `matchesTerms`, and `formatSearchResults`. Agents that retrieve atoms can now
+  query the table without spawning the CLI.
+- `test/search.test.ts`, covering argument parsing, family filtering, exact
+  symbol lookup, multi-term narrowing, and result formatting.
+- `sideEffects: false` in `package.json`, so bundlers can drop unused modules.
+
+### Changed
+
+- `scripts/search.ts` is now a thin wrapper over `src/search.ts`; successful
+  queries print the same table and count as before.
+- `--help` lists the valid family names.
 
 ### Fixed
 
-- `npm run search -- --family <name>` now rejects an unknown family (for example
-  `action` instead of `actions`) with the list of valid ones, and matches the name
-  case-insensitively. It used to print "No matching elements.", which reads as
-  "this concept is not in the table" during the duplicate check the ontology
-  proposal template asks for. `--family` or `--symbol` with no value now fails
-  instead of silently listing the whole table.
+- An unknown flag was treated as a search term, so a typo such as
+  `npm run search -- --famly objects` printed "No matching elements" instead of
+  reporting the mistake. Unknown flags now fail with a usage error.
+- A flag with no value (`--symbol`, `--family`, `--symbol=`) silently fell
+  through to listing the whole table. It now fails with a usage error.
+- An unknown or singular family name (`--family object`) was accepted and
+  returned nothing. It now fails and names the six valid families, so the
+  duplicate check the ontology proposal template asks for no longer reads as
+  "this concept is not in the table". Family names are also matched
+  case-insensitively, so `--family Actions` works.
 
 ## [0.7.0] - 2026-11-27
 
