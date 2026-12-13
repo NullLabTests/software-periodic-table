@@ -11,8 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `src/search.ts`, a programmatic search core exported as
   `software-periodic-table/search`: `parseSearchArgs`, `searchElements`,
-  `matchesTerms`, and `formatSearchResults`. Agents that retrieve atoms can now
-  query the table without spawning the CLI.
+  `matchesTerms`, `formatSearchTable`, `formatSearchResults`, and the
+  `UsageError` class. Agents that retrieve atoms can now query the table without
+  spawning the CLI.
 - `test/search.test.ts`, covering argument parsing, family filtering, exact
   symbol lookup, multi-term narrowing, and result formatting.
 - `sideEffects: false` in `package.json`, so bundlers can drop unused modules.

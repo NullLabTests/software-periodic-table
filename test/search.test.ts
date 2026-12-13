@@ -4,7 +4,14 @@ import * as path from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { type FamilyId, loadOntology } from '../src/ontology.js';
-import { formatSearchResults, matchesTerms, parseSearchArgs, searchElements, UsageError } from '../src/search.js';
+import {
+  formatSearchResults,
+  formatSearchTable,
+  matchesTerms,
+  parseSearchArgs,
+  searchElements,
+  UsageError,
+} from '../src/search.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SCRIPT = path.join(ROOT, 'scripts', 'search.ts');
@@ -71,11 +78,13 @@ describe('scripts/search.ts', () => {
     assert.equal(stdout, '101  Sr      Search  intelligence  Semantic or keyword retrieval.\n');
   });
 
-  it('lists every element with a plain count', () => {
+  it('lists every element in ontology order with a plain count', () => {
     const { status, stdout } = search('--list');
     assert.equal(status, 0);
     const lines = stdout.split('\n');
     assert.equal(lines.length, ontology.elements.length + 3);
+    assert.deepEqual(lines.slice(0, ontology.elements.length), formatSearchTable(ontology.elements).split('\n'));
+    assert.equal(lines[ontology.elements.length], '');
     assert.equal(lines[ontology.elements.length + 1], `${ontology.elements.length} elements`);
   });
 
@@ -207,7 +216,16 @@ describe('formatSearchResults', () => {
     );
   });
 
-  it('keeps the family column fixed when another row has a longer name', () => {
+  it('pads a short family name to the fixed column width', () => {
+    const permission = ontology.elements.find((e) => e.symbol === 'Pn');
+    assert.ok(permission);
+    assert.equal(
+      formatSearchResults([permission], ontology.elements.length),
+      `109  Pn      Permission  rules         Access control statement.\n\n1 of ${ontology.elements.length} elements\n`,
+    );
+  });
+
+  it('widens the name column to fit the longest name without shifting the rest', () => {
     const rows = ontology.elements.filter((e) => e.family === 'intelligence');
     const lines = formatSearchResults(rows, ontology.elements.length).split('\n');
     assert.ok(lines.includes('101  Sr      Search     intelligence  Semantic or keyword retrieval.'));
