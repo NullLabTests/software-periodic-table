@@ -319,9 +319,9 @@ npm run search -- --symbol Tk
 npm run search -- --list                     # every element
 ```
 
-The query accepts recurring terms, one family, or one exact symbol. Unknown
-options and unknown family names fail with a usage error rather than silently
-returning no rows, so a typo is visible.
+The query accepts recurring terms, one family, one exact symbol, or `--list` for
+the whole table. Unknown options and unknown family names fail with a usage error
+rather than silently returning no rows, so a typo is visible.
 
 There are issue templates for [bugs](.github/ISSUE_TEMPLATE/bug_report.yml) and
 [ontology proposals](.github/ISSUE_TEMPLATE/ontology_proposal.yml), and a pull
