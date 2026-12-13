@@ -21,7 +21,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `scripts/search.ts` is now a thin wrapper over `src/search.ts`; successful
   queries print the same table and count as before.
-- `--help` lists the valid family names.
 
 ### Fixed
 

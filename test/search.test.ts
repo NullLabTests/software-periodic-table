@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import * as path from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { loadOntology } from '../src/ontology.js';
+import { type FamilyId, loadOntology } from '../src/ontology.js';
 import { formatSearchResults, matchesTerms, parseSearchArgs, searchElements, UsageError } from '../src/search.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -63,6 +63,26 @@ describe('scripts/search.ts', () => {
     const { status, stdout } = search('--symbol', 'tk');
     assert.equal(status, 0);
     assert.match(stdout, /\bTk\s+Task\s+objects\b/);
+  });
+
+  it('prints only the table for an exact symbol', () => {
+    const { status, stdout } = search('--symbol', 'Sr');
+    assert.equal(status, 0);
+    assert.equal(stdout, '101  Sr      Search  intelligence  Semantic or keyword retrieval.\n');
+  });
+
+  it('lists every element with a plain count', () => {
+    const { status, stdout } = search('--list');
+    assert.equal(status, 0);
+    const lines = stdout.split('\n');
+    assert.equal(lines.length, ontology.elements.length + 3);
+    assert.equal(lines[ontology.elements.length + 1], `${ontology.elements.length} elements`);
+  });
+
+  it('reports matching rows against the total for a term query', () => {
+    const { status, stdout } = search('message', '--family', 'actions');
+    assert.equal(status, 0);
+    assert.equal(stdout.split('\n').at(-2), `1 of ${ontology.elements.length} elements`);
   });
 });
 
@@ -149,22 +169,48 @@ describe('searchElements', () => {
     assert.equal(searchElements(ontology, parseSearchArgs(['--list'])).length, ontology.elements.length);
   });
 
+  it('normalizes terms without relying on argv parsing', () => {
+    assert.deepEqual(
+      searchElements(ontology, { terms: ['INVOICE'], list: false }).map((e) => e.symbol),
+      ['In'],
+    );
+  });
+
+  it('normalizes a family supplied programmatically', () => {
+    const rows = searchElements(ontology, { terms: [], family: 'Actions' as FamilyId, list: false });
+    assert.ok(rows.length > 0);
+    assert.ok(rows.every((e) => e.family === 'actions'));
+  });
+
+  it('rejects an unknown family supplied programmatically', () => {
+    assert.throws(
+      () => searchElements(ontology, { terms: [], family: 'action' as FamilyId, list: false }),
+      (error: unknown) =>
+        error instanceof UsageError &&
+        /Unknown family "action"/.test(error.message) &&
+        /objects, properties, actions, interfaces, intelligence, rules/.test(error.hint ?? ''),
+    );
+  });
+
   it('returns no rows for an unknown term', () => {
     assert.deepEqual(symbolsOf(['zzzz-not-an-atom']), []);
   });
 });
 
 describe('formatSearchResults', () => {
-  it('aligns rows and reports the count', () => {
-    const rows = searchElements(ontology, parseSearchArgs(['--family', 'intelligence']));
-    const text = formatSearchResults(rows, ontology.elements.length);
-    assert.match(text, new RegExp(`${rows.length} of ${ontology.elements.length} elements`));
-    assert.match(text, /Search/);
+  it('renders the columns at fixed widths and reports the count', () => {
+    const element = ontology.elements.find((e) => e.symbol === 'Sr');
+    assert.ok(element);
+    assert.equal(
+      formatSearchResults([element], ontology.elements.length),
+      `101  Sr      Search  intelligence  Semantic or keyword retrieval.\n\n1 of ${ontology.elements.length} elements\n`,
+    );
   });
 
-  it('reports a single element without pluralizing the noun', () => {
-    const rows = searchElements(ontology, parseSearchArgs(['--symbol', 'Tk']));
-    assert.match(formatSearchResults(rows, ontology.elements.length), /1 of 115 element\n/);
+  it('keeps the family column fixed when another row has a longer name', () => {
+    const rows = ontology.elements.filter((e) => e.family === 'intelligence');
+    const lines = formatSearchResults(rows, ontology.elements.length).split('\n');
+    assert.ok(lines.includes('101  Sr      Search     intelligence  Semantic or keyword retrieval.'));
   });
 
   it('says so when nothing matches', () => {

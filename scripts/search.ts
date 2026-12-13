@@ -15,7 +15,7 @@
  */
 
 import { FAMILY_IDS, loadOntology } from '../src/ontology.js';
-import { formatSearchResults, parseSearchArgs, searchElements, UsageError } from '../src/search.js';
+import { formatSearchResults, formatSearchTable, parseSearchArgs, searchElements, UsageError } from '../src/search.js';
 
 function printUsage(): void {
   process.stdout.write(
@@ -28,7 +28,6 @@ function printUsage(): void {
       '  -l, --list            list every element',
       '  -h, --help            show this message',
       '',
-      `Families: ${FAMILY_IDS.join(', ')}`,
       'With no terms, lists the whole table.',
       '',
     ].join('\n'),
@@ -54,9 +53,18 @@ function main(): void {
   const ontology = loadOntology();
   const rows = searchElements(ontology, options);
 
-  if (options.symbol !== undefined && rows.length === 0) {
-    process.stderr.write(`No element with symbol "${options.symbol}"\n`);
-    process.exit(1);
+  if (options.list) {
+    process.stdout.write(`${formatSearchTable(rows)}\n\n${rows.length} elements\n`);
+    return;
+  }
+
+  if (options.symbol !== undefined) {
+    if (rows.length === 0) {
+      process.stderr.write(`No element with symbol "${options.symbol}"\n`);
+      process.exit(1);
+    }
+    process.stdout.write(`${formatSearchTable(rows)}\n`);
+    return;
   }
 
   process.stdout.write(formatSearchResults(rows, ontology.elements.length));

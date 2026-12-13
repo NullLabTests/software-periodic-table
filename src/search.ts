@@ -90,9 +90,13 @@ function readValue(value: string | undefined, flag: string): string {
 }
 
 function readFamily(value: string | undefined, flag: string): FamilyId {
+  return normalizeFamily(readValue(value, flag));
+}
+
+function normalizeFamily(value: string): FamilyId {
   // Family names are matched case-insensitively: `--family Actions` used to be
   // rejected even though `actions` is the only right answer.
-  const family = readValue(value, flag).toLowerCase();
+  const family = value.toLowerCase();
   if (!isFamilyId(family)) {
     throw new UsageError(`Unknown family "${family}"`, `Choose one of: ${FAMILY_IDS.join(', ')}.`);
   }
@@ -104,7 +108,7 @@ export function matchesTerms(element: OntologyElement, terms: string[]): boolean
   if (terms.length === 0) return true;
   const haystack = `${element.name} ${element.symbol} ${element.description} ${element.family}`.toLowerCase();
   // Every term must appear somewhere: "invoice rule" narrows, it does not widen.
-  return terms.every((term) => haystack.includes(term));
+  return terms.every((term) => haystack.includes(term.toLowerCase()));
 }
 
 /**
@@ -114,6 +118,8 @@ export function matchesTerms(element: OntologyElement, terms: string[]): boolean
  * exact symbol lookup has one right answer.
  */
 export function searchElements(ontology: Ontology, options: SearchOptions): OntologyElement[] {
+  const family = options.family === undefined ? undefined : normalizeFamily(options.family);
+
   if (options.list) return ontology.elements;
 
   if (options.symbol !== undefined) {
@@ -122,27 +128,29 @@ export function searchElements(ontology: Ontology, options: SearchOptions): Onto
   }
 
   return ontology.elements.filter(
-    (element) => (!options.family || element.family === options.family) && matchesTerms(element, options.terms),
+    (element) => (!family || element.family === family) && matchesTerms(element, options.terms),
   );
 }
 
-/** Render results as an aligned table plus a count. */
-export function formatSearchResults(rows: OntologyElement[], total: number): string {
-  if (rows.length === 0) return 'No matching elements.\n';
-
+/** Render results as an aligned table with the family column fixed at 12. */
+export function formatSearchTable(rows: OntologyElement[]): string {
   const idWidth = Math.max(3, ...rows.map((e) => String(e.id).length));
   const symbolWidth = Math.max(6, ...rows.map((e) => e.symbol.length));
   const nameWidth = Math.max(4, ...rows.map((e) => e.name.length));
-  const familyWidth = Math.max(10, ...rows.map((e) => e.family.length));
 
-  const lines = rows.map((element) => {
-    const id = String(element.id).padStart(idWidth);
-    const symbol = element.symbol.padEnd(symbolWidth);
-    const name = element.name.padEnd(nameWidth);
-    const family = element.family.padEnd(familyWidth);
-    return `${id}  ${symbol}  ${name}  ${family}  ${element.description}`;
-  });
+  return rows
+    .map((element) => {
+      const id = String(element.id).padStart(idWidth);
+      const symbol = element.symbol.padEnd(symbolWidth);
+      const name = element.name.padEnd(nameWidth);
+      const family = element.family.padEnd(12);
+      return `${id}  ${symbol}  ${name}  ${family}  ${element.description}`;
+    })
+    .join('\n');
+}
 
-  const noun = rows.length === 1 ? 'element' : 'elements';
-  return `${lines.join('\n')}\n\n${rows.length} of ${total} ${noun}\n`;
+/** Render results as a table plus the matched-of-total count. */
+export function formatSearchResults(rows: OntologyElement[], total: number): string {
+  if (rows.length === 0) return 'No matching elements.\n';
+  return `${formatSearchTable(rows)}\n\n${rows.length} of ${total} elements\n`;
 }
