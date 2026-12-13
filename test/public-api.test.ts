@@ -8,6 +8,7 @@ import { formatTableSummary } from '../composer/prompt.js';
 import * as packageRoot from '../src/index.js';
 import { validateSchema } from '../src/jsonschema.js';
 import { buildNameIndex, loadOntology, loadOntologySchema, symbolIndex } from '../src/ontology.js';
+import { parseSearchArgs, searchElements } from '../src/search.js';
 
 const ontology = loadOntology();
 
@@ -50,6 +51,14 @@ describe('public API surface', () => {
     const summary = formatTableSummary(rules);
     assert.match(summary, /Available Software Periodic Table elements/);
     assert.match(summary, /Pn \(Permission\)/);
+  });
+
+  it('exposes the search core', () => {
+    const rows = searchElements(ontology, parseSearchArgs(['--family', 'actions', 'message']));
+    assert.deepEqual(
+      rows.map((e) => e.symbol),
+      ['Mg'],
+    );
   });
 
   it('exposes a runtime API at the package root', () => {

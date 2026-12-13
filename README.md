@@ -77,6 +77,7 @@ software-periodic-table/
 ├── src/                            # Shared infrastructure
 │   ├── index.ts                    # Package root: loader, schema validator, prompts, types
 │   ├── ontology.ts                 # Loader, name/symbol indexes, family ranges
+│   ├── search.ts                   # Search core: args, family/symbol/term queries
 │   └── jsonschema.ts               # Dependency-free JSON Schema subset validator
 ├── composer/                       # Composition layer & agent prompts
 │   └── prompt.ts                   # System prompt + plan schema
@@ -157,10 +158,14 @@ atom at its own subpath:
 ```ts
 import { loadOntology, validateSchema } from 'software-periodic-table';
 import { COMPOSITION_SYSTEM_PROMPT } from 'software-periodic-table/composer';
+import { parseSearchArgs, searchElements } from 'software-periodic-table/search';
 import { createTask, TaskMeta } from 'software-periodic-table/atoms/objects/task.js';
 
 const ontology = loadOntology();
 const errors = validateSchema(ontology, { type: 'object' });
+
+// Same queries as `npm run search`, without spawning the CLI.
+const rows = searchElements(ontology, parseSearchArgs(['--family', 'actions', 'notify']));
 ```
 
 The root entry point is the ontology loader, schema validator, composition
@@ -197,10 +202,11 @@ enforced by tests rather than by convention:
   test, so a future family cannot ship untested.
 - `test/project.test.ts` — fails when versions, atom counts, the CHANGELOG entry,
   or the README test inventory drift from the shipped code.
-- `test/public-api.test.ts` — the loader, schema entry point, prompt builder, and
-  an atom are reachable through the paths a package consumer uses.
-- `test/search.test.ts` — `npm run search` filters by family and symbol, and
-  rejects an unknown family or a flag with no value instead of answering "no match".
+- `test/search.test.ts` — argv parsing and error handling, family and exact-symbol
+  queries, multi-term narrowing, result formatting, and the real script's exit
+  codes for an unknown family or a flag with no value.
+- `test/public-api.test.ts` — the loader, schema entry point, prompt builder, search
+  core, and an atom are reachable through the paths a package consumer uses.
 
 Run with `npm test`. No test framework dependency; `node:test` and `tsx` only.
 
@@ -310,7 +316,12 @@ before opening one, check whether `composesWith` already covers the concept:
 npm run search -- subscription
 npm run search -- message --family actions   # disambiguate across families
 npm run search -- --symbol Tk
+npm run search -- --list                     # every element
 ```
+
+The query accepts recurring terms, one family, one exact symbol, or `--list` for
+the whole table. Unknown options and unknown family names fail with a usage error
+rather than silently returning no rows, so a typo is visible.
 
 There are issue templates for [bugs](.github/ISSUE_TEMPLATE/bug_report.yml) and
 [ontology proposals](.github/ISSUE_TEMPLATE/ontology_proposal.yml), and a pull
