@@ -118,9 +118,9 @@ export function matchesTerms(element: OntologyElement, terms: string[]): boolean
  * exact symbol lookup has one right answer.
  */
 export function searchElements(ontology: Ontology, options: SearchOptions): OntologyElement[] {
-  const family = options.family === undefined ? undefined : normalizeFamily(options.family);
-
   if (options.list) return ontology.elements;
+
+  const family = options.family === undefined ? undefined : normalizeFamily(options.family);
 
   if (options.symbol !== undefined) {
     const symbol = options.symbol.toLowerCase();

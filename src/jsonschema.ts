@@ -3,8 +3,8 @@
  * `ontology/periodic-table.schema.json`.
  *
  * Supported keywords: type, required, properties, additionalProperties, enum,
- * pattern, minLength, maxLength, minimum, maximum, items, minItems, maxItems,
- * allOf, anyOf, and if/then/else.
+ * const, pattern, minLength, maxLength, minimum, maximum, items, minItems,
+ * maxItems, uniqueItems, allOf, anyOf, oneOf, not, and if/then/else.
  *
  * The alternative was taking on Ajv as a devDependency. This ontology is the
  * project's whole reason for existing, and it is a JSON file that a reader may
@@ -246,8 +246,13 @@ const KNOWN_KEYWORDS = new Set([
  */
 const SUBSCHEMA_KEYWORDS = new Set(['additionalProperties', 'items', 'not', 'if', 'then', 'else']);
 const SUBSCHEMA_LIST_KEYWORDS = new Set(['allOf', 'anyOf', 'oneOf']);
-/** Keywords whose value is a map from an arbitrary name to a sub-schema. */
-const SUBSCHEMA_MAP_KEYWORDS = new Set(['properties', 'patternProperties', 'definitions', '$defs']);
+/**
+ * Keywords whose value is a map from an arbitrary name to a sub-schema.
+ * Only `properties` is implemented. `patternProperties`, `definitions` and
+ * `$defs` also map names to schemas, but descending into them without reporting
+ * the keyword would claim support the validator does not have.
+ */
+const SUBSCHEMA_MAP_KEYWORDS = new Set(['properties']);
 
 export function unsupportedKeywords(schema: unknown, path = '#'): string[] {
   if (Array.isArray(schema)) {

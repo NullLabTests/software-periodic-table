@@ -5,6 +5,31 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.8.1] - 2026-12-30
+
+### Fixed
+
+- `buildCoverageReport(ontology)` imported from the compiled
+  `dist/scripts/coverage.js` scanned `dist/atoms` and counted `.d.ts`
+  declarations, reporting 0/115 coverage instead of 115/115. The default
+  directory is now the shared `ATOMS_DIR`, and `walk` skips `.d.ts`, so
+  `atomFileCount` counts real sources.
+- `unsupportedKeywords` silently accepted unimplemented map-shaped keywords
+  (`patternProperties`, `definitions`, `$defs`) as if the validator enforced
+  them. It now reports them like any other unsupported keyword.
+- `searchElements` validated the family before honouring `list: true`, so
+  `{ list: true, family: <invalid> }` threw even though the documented
+  precedence is that `list` wins.
+- `eval/runner.ts` derived its repository root from the module location, which
+  pointed at `dist/` when compiled. It now uses the shared `REPO_ROOT` locator.
+
+### Changed
+
+- The `jsonschema` module documentation now lists every supported keyword
+  (`const`, `uniqueItems`, `oneOf`, and `not` were already enforced but
+  omitted).
+- The bug report template's version placeholder no longer cites 0.6.0.
+
 ## [0.8.0] - 2026-12-13
 
 ### Added

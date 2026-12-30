@@ -178,6 +178,11 @@ describe('searchElements', () => {
     assert.equal(searchElements(ontology, parseSearchArgs(['--list'])).length, ontology.elements.length);
   });
 
+  it('lets list win even when a family is also supplied', () => {
+    const options = { ...parseSearchArgs(['--list']), family: 'not-a-family' } as never;
+    assert.equal(searchElements(ontology, options).length, ontology.elements.length);
+  });
+
   it('normalizes terms without relying on argv parsing', () => {
     assert.deepEqual(
       searchElements(ontology, { terms: ['INVOICE'], list: false }).map((e) => e.symbol),

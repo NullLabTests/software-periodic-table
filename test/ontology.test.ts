@@ -242,6 +242,18 @@ describe('reference implementation coverage', () => {
     assert.equal(report.ontologyValid, true);
   });
 
+  it('ignores compiled declaration files when scanning a directory', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'spt-dts-'));
+    fs.writeFileSync(
+      path.join(dir, 'bogus.d.ts'),
+      "export declare const BogusMeta: { symbol: 'Zz'; name: 'Bogus'; family: 'objects'; description: 'x' };",
+    );
+    const report = buildCoverageReport(ontology, dir);
+    assert.equal(report.atomFileCount, 0);
+    assert.deepEqual(report.orphans, []);
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
   it('detects an atom implemented for a symbol outside the ontology', () => {
     // Synthetic dir with one bad symbol, to prove the orphan check has teeth.
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'spt-cov-'));

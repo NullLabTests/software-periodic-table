@@ -152,6 +152,16 @@ describe('unsupported keyword detection', () => {
     assert.ok(found.includes('#/allOf/0/unevaluatedProperties'));
   });
 
+  it('reports map-shaped keywords the validator does not implement', () => {
+    const schema = {
+      patternProperties: { '^x': { type: 'string' } },
+      definitions: { a: { type: 'string' } },
+    };
+    const found = unsupportedKeywords(schema);
+    assert.ok(found.includes('#/patternProperties'));
+    assert.ok(found.includes('#/definitions'));
+  });
+
   it('accepts the project ontology schema without reporting gaps', async () => {
     const { loadOntologySchema } = await import('../src/ontology.js');
     assert.deepEqual(unsupportedKeywords(loadOntologySchema()), []);

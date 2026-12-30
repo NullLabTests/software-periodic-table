@@ -14,11 +14,7 @@
 
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { ATOMS_DIR, loadOntology, type Ontology } from '../src/ontology.js';
-
-const HERE = path.dirname(fileURLToPath(import.meta.url));
-const DEFAULT_ATOMS_DIR = path.resolve(HERE, '../atoms');
 
 const META_PATTERN =
   /(?:export\s+)?(?:const|function)\s+(\w+Meta)\s*[:=][\s\S]*?symbol:\s*'([A-Za-z]{2})'[\s\S]*?name:\s*'([^']+)'/g;
@@ -49,7 +45,10 @@ export function walk(dir: string, files: string[] = []): string[] {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) walk(full, files);
-    else if (entry.name.endsWith('.ts') && entry.name !== 'core.ts') files.push(full);
+    // `.d.ts` is build output, not an implementation: tsc emits one next to
+    // every compiled module, and counting them inflated atomFileCount and made
+    // a directory of declarations look like a source tree.
+    else if (entry.name.endsWith('.ts') && !entry.name.endsWith('.d.ts') && entry.name !== 'core.ts') files.push(full);
   }
   return files;
 }
@@ -69,7 +68,7 @@ export function findAtoms(dir: string): Map<string, { name: string; file: string
   return implemented;
 }
 
-export function buildCoverageReport(ontology: Ontology, atomsDir: string = DEFAULT_ATOMS_DIR): CoverageReport {
+export function buildCoverageReport(ontology: Ontology, atomsDir: string = ATOMS_DIR): CoverageReport {
   const implemented = findAtoms(atomsDir);
   const ontologyBySymbol = new Map(ontology.elements.map((e) => [e.symbol, e]));
 

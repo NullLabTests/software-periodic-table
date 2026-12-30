@@ -28,10 +28,9 @@
 
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { formatTableSummary } from '../composer/prompt.js';
 import { findAtoms } from '../scripts/coverage.js';
-import { buildNameIndex, loadOntology, type NameIndex, symbolIndex } from '../src/ontology.js';
+import { buildNameIndex, loadOntology, type NameIndex, REPO_ROOT, symbolIndex } from '../src/ontology.js';
 import {
   type AggregateResult,
   aggregateRepeats,
@@ -55,9 +54,6 @@ import {
   summarizeResults,
 } from './metrics.js';
 import { type AcceptanceCriterion, type EvalScenario, SCENARIOS } from './scenarios.js';
-
-const HERE = path.dirname(fileURLToPath(import.meta.url));
-const REPO_ROOT = path.resolve(HERE, '..');
 
 /**
  * API key lookup. `LLM_API_KEY` is the harness's own name for it; `OPENAI_API_KEY`
